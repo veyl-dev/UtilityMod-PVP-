@@ -7,7 +7,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,7 +28,7 @@ public final class UtilityModClient implements ClientModInitializer {
         CONFIG = ModConfig.load();
         sprintEnabled = CONFIG.toggleSprint;
         KeyMapping.Category category = KeyMapping.Category.register(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID, "general"));
+                Identifier.fromNamespaceAndPath(MOD_ID, "general"));
         toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.utilitymod_pvp.toggle_hud", InputConstants.Type.KEYSYM, InputConstants.KEY_O, category));
         openSettingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
