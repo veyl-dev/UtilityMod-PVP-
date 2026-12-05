@@ -1,8 +1,10 @@
 package dev.veyl.utilitymodpvp;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public final class UtilitySettingsScreen extends Screen {
@@ -75,28 +77,41 @@ public final class UtilitySettingsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         ModConfig c = UtilityModClient.CONFIG;
-        int px = Math.max(0, Math.min(width - 220, c.x)), py = Math.max(48, Math.min(height - 204, c.y));
-        if (button == 1 && mouseX >= px && mouseX <= px + 220 && mouseY >= py && mouseY <= py + 74) {
-            dragging = true; dragOffsetX = (int) mouseX - px; dragOffsetY = (int) mouseY - py; return true;
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-    @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (dragging && button == 1) {
-            UtilityModClient.CONFIG.x = Math.max(0, Math.min(width - 220, (int) mouseX - dragOffsetX));
-            UtilityModClient.CONFIG.y = Math.max(48, Math.min(height - 204, (int) mouseY - dragOffsetY));
+        int px = Math.max(0, Math.min(this.width - 220, c.x));
+        int py = Math.max(48, Math.min(this.height - 204, c.y));
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT
+                && event.x() >= px && event.x() <= px + 220
+                && event.y() >= py && event.y() <= py + 74) {
+            dragging = true;
+            dragOffsetX = (int) event.x() - px;
+            dragOffsetY = (int) event.y() - py;
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseClicked(event, doubleClick);
     }
+
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 1 && dragging) { dragging = false; UtilityModClient.CONFIG.save(); return true; }
-        return super.mouseReleased(mouseX, mouseY, button);
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (dragging && event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            UtilityModClient.CONFIG.x = Math.max(0, Math.min(this.width - 220, (int) event.x() - dragOffsetX));
+            UtilityModClient.CONFIG.y = Math.max(48, Math.min(this.height - 204, (int) event.y() - dragOffsetY));
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
     }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && dragging) {
+            dragging = false;
+            UtilityModClient.CONFIG.save();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
     @Override
     public void onClose() {
         UtilityModClient.CONFIG.save();
