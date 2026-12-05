@@ -1,8 +1,10 @@
 package dev.veyl.utilitymodpvp;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,15 +24,15 @@ public final class HudRenderer {
         List<String> lines = new ArrayList<>(10);
         if (config.showCps) lines.add("CPS  L " + UtilityModClient.getLeftCps() + "  R " + UtilityModClient.getRightCps());
         if (config.showItems) {
-            int[] counts = countCombatItems(client.player.getInventory());
+            int[] counts = countCombatItems(client.player.getInventory(), client.player.getOffhandItem());
             lines.add("TOT " + counts[0] + "  CR " + counts[1] + "  PE " + counts[2]);
             lines.add("GAP " + counts[3] + "  OBS " + counts[4]);
         }
         if (config.showArmor) {
-            Inventory inventory = client.player.getInventory();
             StringBuilder armor = new StringBuilder("ARM ");
-            for (int slot = 3; slot >= 0; slot--) {
-                ItemStack stack = inventory.armor.get(slot);
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            for (EquipmentSlot slot : slots) {
+                ItemStack stack = client.player.getItemBySlot(slot);
                 if (stack.isEmpty()) armor.append("-- ");
                 else if (stack.isDamageableItem()) {
                     int remaining = 100 - Math.round(stack.getDamageValue() * 100.0f / stack.getMaxDamage());
@@ -66,22 +68,27 @@ public final class HudRenderer {
         for (String line : lines) width = Math.max(width, client.font.width(line));
         width += 12;
         int height = lines.size() * lineHeight + 8;
-        graphics.pose().pushPose();
-        graphics.pose().scale(config.scale, config.scale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(config.scale, config.scale);
         graphics.fill(x, y, x + width, y + height, config.backgroundColor);
         graphics.fill(x, y, x + 2, y + height, config.accentColor);
         int textY = y + 5;
-        for (String line : lines) { graphics.drawString(client.font, line, x + 7, textY, config.textColor, false); textY += lineHeight; }
-        graphics.pose().popPose();
+        for (String line : lines) {
+            graphics.drawString(client.font, line, x + 7, textY, config.textColor, false);
+            textY += lineHeight;
+        }
+        graphics.pose().popMatrix();
     }
 
     private static String key(boolean down, String label) { return down ? "[" + label + "]" : label; }
-    private static int[] countCombatItems(Inventory inventory) {
+
+    private static int[] countCombatItems(Inventory inventory, ItemStack offhand) {
         int[] counts = new int[5];
-        for (ItemStack stack : inventory.items) addCount(counts, stack);
-        for (ItemStack stack : inventory.offhand) addCount(counts, stack);
+        for (ItemStack stack : inventory.getNonEquipmentItems()) addCount(counts, stack);
+        addCount(counts, offhand);
         return counts;
     }
+
     private static void addCount(int[] counts, ItemStack stack) {
         if (stack.is(Items.TOTEM_OF_UNDYING)) counts[0] += stack.getCount();
         else if (stack.is(Items.END_CRYSTAL)) counts[1] += stack.getCount();
